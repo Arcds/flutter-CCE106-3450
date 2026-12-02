@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'student_crud_page.dart';
+import 'image_upload_page.dart';
 
 class DashboardPage extends StatelessWidget {
   final String username;
@@ -42,50 +43,67 @@ class DashboardPage extends StatelessWidget {
           ),
           const SizedBox(height: 24),
 
-          const Card(
+          Card(
+            clipBehavior: Clip.antiAlias,
             child: Column(
               children: [
-                ListTile(
+                const ListTile(
                   leading: Icon(Icons.calculate),
                   title: Text('Calculator'),
                   subtitle: Text(
                     'Perform basic arithmetic operations.',
                   ),
                 ),
-                Divider(height: 1),
-
-                ListTile(
+                const Divider(height: 1),
+                const ListTile(
                   leading: Icon(Icons.people),
                   title: Text('Social'),
                   subtitle: Text(
                     'Create posts, like posts, and add comments.',
                   ),
                 ),
-                Divider(height: 1),
-
-                ListTile(
+                const Divider(height: 1),
+                const ListTile(
                   leading: Icon(Icons.person),
                   title: Text('Profile'),
                   subtitle: Text(
                     'View student information and log out.',
                   ),
                 ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.storage),
+                  title: const Text('Manage Student Records'),
+                  subtitle: const Text(
+                    'Add, edit, and delete student records in Firestore.',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => const StudentCrudPage(),
+                      ),
+                    );
+                  },
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.cloud_upload),
+                  title: const Text('Upload Image'),
+                  subtitle: const Text(
+                    'Upload an image to Cloudinary and save its URL.',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => const ImageUploadPage(),
+                      ),
+                    );
+                  },
+                ),
               ],
             ),
-          ),
-
-          const SizedBox(height: 20),
-
-          ElevatedButton.icon(
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (context) => const StudentCrudPage(),
-                ),
-              );
-            },
-            icon: const Icon(Icons.storage),
-            label: const Text('Manage Student Records'),
           ),
         ],
       ),

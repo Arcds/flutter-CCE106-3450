@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
-import 'demo_auth.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'dashboard_page.dart';
 import 'calculator_screen.dart';
 import 'profile_page.dart';
 import 'social_media/social_media.dart';
 
 class MainScreen extends StatefulWidget {
-  const MainScreen({super.key});
+  final User user;
+
+  const MainScreen({
+    super.key,
+    required this.user,
+  });
 
   @override
   State<MainScreen> createState() => _MainScreenState();
@@ -14,20 +19,17 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   int selectedIndex = 0;
-
   late final List<Widget> pages;
 
   @override
   void initState() {
     super.initState();
-
-    final username = DemoAuth.currentUsername!;
-
+    final accountLabel = widget.user.email ?? widget.user.uid;
     pages = [
-      DashboardPage(username: username),
+      DashboardPage(username: accountLabel),
       const CalculatorScreen(),
-      SocialMediaPage(username: username),
-      ProfilePage(username: username),
+      SocialMediaPage(username: accountLabel),
+      ProfilePage(user: widget.user),
     ];
   }
 
@@ -40,30 +42,26 @@ class _MainScreenState extends State<MainScreen> {
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: selectedIndex,
-        onDestinationSelected: (int index) {
+        onDestinationSelected: (index) {
           setState(() {
             selectedIndex = index;
           });
         },
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.dashboard_outlined),
-            selectedIcon: Icon(Icons.dashboard),
+            icon: Icon(Icons.dashboard),
             label: 'Dashboard',
           ),
           NavigationDestination(
-            icon: Icon(Icons.calculate_outlined),
-            selectedIcon: Icon(Icons.calculate),
+            icon: Icon(Icons.calculate),
             label: 'Calculator',
           ),
           NavigationDestination(
-            icon: Icon(Icons.people_outline),
-            selectedIcon: Icon(Icons.people),
+            icon: Icon(Icons.people),
             label: 'Social',
           ),
           NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
+            icon: Icon(Icons.person),
             label: 'Profile',
           ),
         ],

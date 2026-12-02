@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/config/app_config.dart';
+import '../data/app_store.dart';
 import '../data/demo_store.dart';
 import '../models/app_user_model.dart';
 import '../models/venue_model.dart';
@@ -53,14 +54,18 @@ class PendingBookingNotifier extends Notifier<BookingIntent?> {
   void clear() => state = null;
 }
 
-final selectedDateProvider =
-    NotifierProvider<SelectedDateNotifier, DateTime>(SelectedDateNotifier.new);
+final selectedDateProvider = NotifierProvider<SelectedDateNotifier, DateTime>(
+  SelectedDateNotifier.new,
+);
 
-final selectedCourtProvider =
-    NotifierProvider<SelectedCourtNotifier, String?>(SelectedCourtNotifier.new);
+final selectedCourtProvider = NotifierProvider<SelectedCourtNotifier, String?>(
+  SelectedCourtNotifier.new,
+);
 
 final pendingBookingProvider =
-    NotifierProvider<PendingBookingNotifier, BookingIntent?>(PendingBookingNotifier.new);
+    NotifierProvider<PendingBookingNotifier, BookingIntent?>(
+      PendingBookingNotifier.new,
+    );
 
 final currentUserProvider = Provider<AppUser?>((ref) {
   if (!AppConfig.useFirebase) {
@@ -70,11 +75,14 @@ final currentUserProvider = Provider<AppUser?>((ref) {
 });
 
 final venuesProvider = Provider<List<Venue>>(
-  (ref) => ref.watch(demoStoreProvider.select((state) => state.venues)),
+  (ref) => ref.watch(appStoreProvider.select((state) => state.venues)),
 );
 
 final visibleVenuesProvider = Provider<List<Venue>>(
-  (ref) => ref.watch(demoStoreProvider.select(
-        (state) => state.venues.where((venue) => venue.publicDirectoryVisible).toList(),
-      )),
+  (ref) => ref.watch(
+    appStoreProvider.select(
+      (state) =>
+          state.venues.where((venue) => venue.publicDirectoryVisible).toList(),
+    ),
+  ),
 );

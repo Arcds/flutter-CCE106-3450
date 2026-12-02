@@ -466,6 +466,7 @@ class DemoStore extends Notifier<DemoState> {
 
 enum ScanOutcome {
   valid,
+  offlineQueued,
   invalidToken,
   wrongFacility,
   outsideWindow,
@@ -485,7 +486,8 @@ class ScanResult {
   final String message;
   final String? bookingId;
 
-  bool get isSuccess => outcome == ScanOutcome.valid;
+  bool get isSuccess =>
+      outcome == ScanOutcome.valid || outcome == ScanOutcome.offlineQueued;
 }
 
 final demoStoreProvider = NotifierProvider<DemoStore, DemoState>(DemoStore.new);

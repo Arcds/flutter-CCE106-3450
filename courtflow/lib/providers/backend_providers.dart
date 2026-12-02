@@ -6,7 +6,9 @@ import '../models/app_user_model.dart';
 import '../services/auth_service.dart';
 import '../services/booking_repository.dart';
 import '../services/functions_service.dart';
+import '../services/notification_service.dart';
 import '../services/open_play_repository.dart';
+import '../services/proof_storage_service.dart';
 import '../services/venue_repository.dart';
 
 final authServiceProvider = Provider<AuthService>((ref) => AuthService());
@@ -21,18 +23,25 @@ final authReadyProvider = Provider<bool>((ref) {
   return !ref.watch(firebaseAuthUserProvider).isLoading;
 });
 
-final functionsServiceProvider =
-    Provider<FunctionsService>((ref) => FunctionsService());
+final functionsServiceProvider = Provider<FunctionsService>(
+  (ref) => FunctionsService(),
+);
 
-final venueRepositoryProvider =
-    Provider<VenueRepository>((ref) => VenueRepository());
+final venueRepositoryProvider = Provider<VenueRepository>(
+  (ref) => VenueRepository(),
+);
 
 final bookingRepositoryProvider = Provider<BookingRepository>(
   (ref) => BookingRepository(functions: ref.watch(functionsServiceProvider)),
 );
 
-final openPlayRepositoryProvider =
-    Provider<OpenPlayRepository>((ref) => OpenPlayRepository());
+final openPlayRepositoryProvider = Provider<OpenPlayRepository>(
+  (ref) => OpenPlayRepository(functions: ref.watch(functionsServiceProvider)),
+);
+
+final proofStorageServiceProvider = Provider<ProofStorageService>(
+  (ref) => ProofStorageService(),
+);
 
 /// Switches between the Phase 1 demo accounts and Firebase Auth.
 class AuthController {
@@ -45,6 +54,7 @@ class AuthController {
     required String password,
     bool createAccount = false,
   }) async {
+    await NotificationService.instance.beforeSignOut();
     if (!AppConfig.useFirebase) {
       _ref.read(demoStoreProvider.notifier).signInAsPlayer();
       return;
@@ -58,6 +68,7 @@ class AuthController {
   }
 
   Future<void> signInPlayerDemo() async {
+    await NotificationService.instance.beforeSignOut();
     if (!AppConfig.useFirebase) {
       _ref.read(demoStoreProvider.notifier).signInAsPlayer();
       return;
@@ -66,6 +77,7 @@ class AuthController {
   }
 
   Future<void> signInStaffDemo() async {
+    await NotificationService.instance.beforeSignOut();
     if (!AppConfig.useFirebase) {
       _ref.read(demoStoreProvider.notifier).signInAsStaff();
       return;
@@ -74,6 +86,7 @@ class AuthController {
   }
 
   Future<void> signOut() async {
+    await NotificationService.instance.beforeSignOut();
     if (!AppConfig.useFirebase) {
       _ref.read(demoStoreProvider.notifier).signOut();
       return;
@@ -82,5 +95,6 @@ class AuthController {
   }
 }
 
-final authControllerProvider =
-    Provider<AuthController>((ref) => AuthController(ref));
+final authControllerProvider = Provider<AuthController>(
+  (ref) => AuthController(ref),
+);

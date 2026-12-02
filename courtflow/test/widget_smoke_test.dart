@@ -70,7 +70,7 @@ void main() {
 
     expect(find.text('Scan Pass'), findsOneWidget);
     expect(find.text('Validate token'), findsOneWidget);
-    expect(find.text('Use demo pass'), findsOneWidget);
+    expect(find.text('Use current pass'), findsOneWidget);
   });
 
   testWidgets('auth offers player, staff and guest entry', (tester) async {

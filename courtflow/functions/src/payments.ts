@@ -11,6 +11,11 @@ import {
   slotRefsFor,
 } from './bookingOps';
 import { holdExpiryFor, manilaStart, REGION } from './domain';
+import {
+  qrSigningMaterial,
+  QR_SIGNING_KEY,
+  signQrToken,
+} from './qrToken';
 import { assertStaff } from './staff';
 import { optionalString, requireString, requireUid } from './validation';
 
@@ -28,10 +33,13 @@ function holdIsExpired(hold: Timestamp | null | undefined): boolean {
  * Simulated online payment. No payment provider is contacted; the server
  * verifies the hold and marks the booking verified.
  */
-export const completeMockPayment = onCall({ region: REGION }, async (request) => {
+export const completeMockPayment = onCall(
+  { region: REGION, secrets: [QR_SIGNING_KEY] },
+  async (request) => {
   const uid = requireUid(request);
   const facilityId = requireString(request.data, 'facilityId');
   const bookingId = requireString(request.data, 'bookingId');
+  const signing = qrSigningMaterial();
 
   await db.runTransaction(async (transaction) => {
     const { ref, booking } = await loadBookingInTransaction(
@@ -61,17 +69,26 @@ export const completeMockPayment = onCall({ region: REGION }, async (request) =>
 
     const refs = slotRefsFor(facilityId, booking);
     await assertSlotsOwned(transaction, refs, bookingId);
+    const startsAt = manilaStart(booking.date, booking.startHour);
+    const endsAt = new Date(
+      startsAt.getTime() + booking.durationHours * 60 * 60 * 1000
+    );
     transaction.update(ref, {
       status: 'verified',
       paidAt: Timestamp.now(),
       verifiedBy: 'demo-online',
       holdExpiresAt: null,
+      qrToken: signQrToken(
+        { bookingId, facilityId, startsAt, endsAt },
+        signing
+      ),
     });
     setSlotsReserved(transaction, refs);
   });
 
   return { ok: true };
-});
+  }
+);
 
 /**
  * E-wallet proof submission. The player only supplies a reference (and an
@@ -131,11 +148,14 @@ export const submitPaymentProof = onCall({ region: REGION }, async (request) => 
   return { ok: true };
 });
 
-export const approvePayment = onCall({ region: REGION }, async (request) => {
+export const approvePayment = onCall(
+  { region: REGION, secrets: [QR_SIGNING_KEY] },
+  async (request) => {
   const uid = requireUid(request);
   const facilityId = requireString(request.data, 'facilityId');
   const bookingId = requireString(request.data, 'bookingId');
   await assertStaff(uid, facilityId);
+  const signing = qrSigningMaterial();
 
   await db.runTransaction(async (transaction) => {
     const { ref, booking } = await loadBookingInTransaction(
@@ -151,17 +171,26 @@ export const approvePayment = onCall({ region: REGION }, async (request) => {
     }
     const refs = slotRefsFor(facilityId, booking);
     await assertSlotsOwned(transaction, refs, bookingId);
+    const startsAt = manilaStart(booking.date, booking.startHour);
+    const endsAt = new Date(
+      startsAt.getTime() + booking.durationHours * 60 * 60 * 1000
+    );
     transaction.update(ref, {
       status: 'verified',
       paidAt: Timestamp.now(),
       verifiedBy: uid,
       holdExpiresAt: null,
+      qrToken: signQrToken(
+        { bookingId, facilityId, startsAt, endsAt },
+        signing
+      ),
     });
     setSlotsReserved(transaction, refs);
   });
 
   return { ok: true };
-});
+  }
+);
 
 export const rejectPayment = onCall({ region: REGION }, async (request) => {
   const uid = requireUid(request);

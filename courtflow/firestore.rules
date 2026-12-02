@@ -38,7 +38,8 @@ service cloud.firestore {
     }
 
     function isPublicVenue(facilityId) {
-      return get(/databases/$(database)/documents/venues/$(facilityId)).data.publicDirectoryVisible == true;
+      return exists(/databases/$(database)/documents/venues/$(facilityId))
+        && get(/databases/$(database)/documents/venues/$(facilityId)).data.publicDirectoryVisible == true;
     }
 
     match /users/{userId} {
@@ -111,6 +112,31 @@ service cloud.firestore {
           && request.resource.data.deviceId is string;
         allow update, delete: if false;
       }
+    }
+
+    // The app reads bookings and slots with collection-group queries. These
+    // wildcard rules authorize the same documents when the parent venue is not
+    // part of the query path.
+    match /{path=**}/bookings/{bookingId} {
+      // The player booking stream is a collection-group query filtered by
+      // playerId. Staff reads use the nested venue collection instead.
+      allow read: if signedIn() && resource.data.playerId == uid();
+    }
+
+    match /{path=**}/slots/{slotId} {
+      allow read: if resource.data.facilityId is string
+        && (
+          isPublicVenue(resource.data.facilityId)
+          || isStaffOf(resource.data.facilityId)
+        );
+    }
+
+    match /{path=**}/openPlaySessions/{sessionId} {
+      allow read: if resource.data.facilityId is string
+        && (
+          isPublicVenue(resource.data.facilityId)
+          || isStaffOf(resource.data.facilityId)
+        );
     }
 
     match /config/{docId} {

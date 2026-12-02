@@ -32,6 +32,14 @@
       ]
     },
     {
+      "collectionGroup": "slots",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        { "fieldPath": "facilityId", "order": "ASCENDING" },
+        { "fieldPath": "date", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "openPlaySessions",
       "queryScope": "COLLECTION_GROUP",
       "fields": [

@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../data/demo_store.dart';
+import '../../data/app_store.dart';
 
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key, required this.navigationShell});
@@ -24,7 +24,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     // Demo cleanup only: lapsed holds are already treated as available by the
     // slot model, so this never gates correctness.
     _holdSweeper = Timer.periodic(const Duration(seconds: 20), (_) {
-      ref.read(demoStoreProvider.notifier).expireStaleHolds();
+      ref.read(appStoreProvider.notifier).expireStaleHolds();
     });
   }
 

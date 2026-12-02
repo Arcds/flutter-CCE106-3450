@@ -32,8 +32,9 @@ class ReserveSlotResult {
 /// Typed wrappers for every callable Cloud Function.
 class FunctionsService {
   FunctionsService({FirebaseFunctions? functions})
-      : _functions = functions ??
-            FirebaseFunctions.instanceFor(region: AppConfig.functionsRegion);
+    : _functions =
+          functions ??
+          FirebaseFunctions.instanceFor(region: AppConfig.functionsRegion);
 
   final FirebaseFunctions _functions;
 
@@ -62,10 +63,8 @@ class FunctionsService {
     required String facilityId,
     required String bookingId,
   }) async {
-    await _callable('completeMockPayment').call<void>({
-      'facilityId': facilityId,
-      'bookingId': bookingId,
-    });
+    await _callable('completeMockPayment')
+        .call<void>({'facilityId': facilityId, 'bookingId': bookingId});
   }
 
   Future<void> submitPaymentProof({
@@ -86,29 +85,39 @@ class FunctionsService {
     required String facilityId,
     required String bookingId,
   }) async {
-    await _callable('approvePayment').call<void>({
-      'facilityId': facilityId,
-      'bookingId': bookingId,
-    });
+    await _callable('approvePayment')
+        .call<void>({'facilityId': facilityId, 'bookingId': bookingId});
   }
 
   Future<void> rejectPayment({
     required String facilityId,
     required String bookingId,
   }) async {
-    await _callable('rejectPayment').call<void>({
-      'facilityId': facilityId,
-      'bookingId': bookingId,
-    });
+    await _callable('rejectPayment')
+        .call<void>({'facilityId': facilityId, 'bookingId': bookingId});
   }
 
   Future<void> verifyAndCheckIn({
     required String facilityId,
     required String bookingId,
   }) async {
-    await _callable('verifyAndCheckIn').call<void>({
-      'facilityId': facilityId,
-      'bookingId': bookingId,
-    });
+    await _callable('verifyAndCheckIn')
+        .call<void>({'facilityId': facilityId, 'bookingId': bookingId});
+  }
+
+  Future<void> joinOpenPlay({
+    required String facilityId,
+    required String sessionId,
+  }) async {
+    await _callable('joinOpenPlay')
+        .call<void>({'facilityId': facilityId, 'sessionId': sessionId});
+  }
+
+  Future<void> leaveOpenPlay({
+    required String facilityId,
+    required String sessionId,
+  }) async {
+    await _callable('leaveOpenPlay')
+        .call<void>({'facilityId': facilityId, 'sessionId': sessionId});
   }
 }

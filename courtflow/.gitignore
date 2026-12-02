@@ -54,5 +54,8 @@ ui-debug.log
 **/node_modules/
 functions/lib/
 
+# Local QR signing keys
+tools/qr/out/
+
 # Widget Preview related
 .widget_preview/

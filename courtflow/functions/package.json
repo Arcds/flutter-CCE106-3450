@@ -8,7 +8,7 @@
   "scripts": {
     "build": "tsc",
     "build:watch": "tsc --watch",
-    "test": "npm run build && node --test lib/domain.test.js",
+    "test": "npm run build && node --test lib/domain.test.js lib/qrToken.test.js",
     "deploy": "firebase deploy --only functions"
   },
   "dependencies": {

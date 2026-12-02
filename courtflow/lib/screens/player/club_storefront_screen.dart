@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/config/app_config.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/iterables.dart';
 import '../../core/widgets/hold_countdown.dart';
 import '../../core/widgets/status_pill.dart';
-import '../../data/demo_store.dart';
+import '../../data/app_store.dart';
 import '../../models/booking_model.dart';
 import '../../models/court_model.dart';
 import '../../models/slot_model.dart';
@@ -21,7 +22,8 @@ class ClubStorefrontScreen extends ConsumerStatefulWidget {
   final String facilityId;
 
   @override
-  ConsumerState<ClubStorefrontScreen> createState() => _ClubStorefrontScreenState();
+  ConsumerState<ClubStorefrontScreen> createState() =>
+      _ClubStorefrontScreenState();
 }
 
 class _ClubStorefrontScreenState extends ConsumerState<ClubStorefrontScreen> {
@@ -37,7 +39,9 @@ class _ClubStorefrontScreenState extends ConsumerState<ClubStorefrontScreen> {
     if (pending != null &&
         pending.facilityId == widget.facilityId &&
         ref.read(currentUserProvider) != null) {
-      ref.read(selectedDateProvider.notifier).select(DateTime.parse(pending.date));
+      ref
+          .read(selectedDateProvider.notifier)
+          .select(DateTime.parse(pending.date));
       ref.read(selectedCourtProvider.notifier).select(pending.courtId);
       ref.read(pendingBookingProvider.notifier).clear();
       _openIntent(pending);
@@ -48,19 +52,31 @@ class _ClubStorefrontScreenState extends ConsumerState<ClubStorefrontScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(demoStoreProvider);
-    final venue = firstWhereOrNull(state.venues, (v) => v.id == widget.facilityId);
+    final state = ref.watch(appStoreProvider);
+    final venue = firstWhereOrNull(
+      state.venues,
+      (v) => v.id == widget.facilityId,
+    );
     if (venue == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Club not found')),
-        body: const Center(child: Text('This club is not available.')),
+        appBar: AppBar(
+          title: Text(state.isLoading ? 'Loading club…' : 'Club not found'),
+        ),
+        body: Center(
+          child: state.isLoading
+              ? const CircularProgressIndicator()
+              : const Text('This club is not available.'),
+        ),
       );
     }
 
     final selectedDate = ref.watch(selectedDateProvider);
     final courtFilter = ref.watch(selectedCourtProvider);
     final now = DateTime.now();
-    final dates = List.generate(7, (index) => DateUtils.dateOnly(now.add(Duration(days: index))));
+    final dates = List.generate(
+      7,
+      (index) => DateUtils.dateOnly(now.add(Duration(days: index))),
+    );
     final courts = courtFilter == null
         ? venue.courts.where((court) => court.isActive).toList()
         : venue.courts.where((court) => court.id == courtFilter).toList();
@@ -83,7 +99,8 @@ class _ClubStorefrontScreenState extends ConsumerState<ClubStorefrontScreen> {
                   return _DateChip(
                     date: date,
                     selected: selected,
-                    onTap: () => ref.read(selectedDateProvider.notifier).select(date),
+                    onTap: () =>
+                        ref.read(selectedDateProvider.notifier).select(date),
                   );
                 },
               ),
@@ -98,15 +115,19 @@ class _ClubStorefrontScreenState extends ConsumerState<ClubStorefrontScreen> {
                   ChoiceChip(
                     label: const Text('All courts'),
                     selected: courtFilter == null,
-                    onSelected: (_) => ref.read(selectedCourtProvider.notifier).clear(),
+                    onSelected: (_) =>
+                        ref.read(selectedCourtProvider.notifier).clear(),
                   ),
-                  for (final court in venue.courts.where((court) => court.isActive)) ...[
+                  for (final court in venue.courts.where(
+                    (court) => court.isActive,
+                  )) ...[
                     const SizedBox(width: 8),
                     ChoiceChip(
                       label: Text(court.name),
                       selected: courtFilter == court.id,
-                      onSelected: (_) =>
-                          ref.read(selectedCourtProvider.notifier).select(court.id),
+                      onSelected: (_) => ref
+                          .read(selectedCourtProvider.notifier)
+                          .select(court.id),
                     ),
                   ],
                 ],
@@ -131,9 +152,8 @@ class _ClubStorefrontScreenState extends ConsumerState<ClubStorefrontScreen> {
                       Expanded(
                         child: Text(
                           venue.announcements,
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(fontWeight: FontWeight.w600),
                         ),
                       ),
                     ],
@@ -149,24 +169,22 @@ class _ClubStorefrontScreenState extends ConsumerState<ClubStorefrontScreen> {
                   children: [
                     Text(
                       court.name,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(width: 8),
                     Text(
                       '${peso(court.hourlyRate)}/hr',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppTheme.evergreen,
-                            fontWeight: FontWeight.w700,
-                          ),
+                        color: AppTheme.evergreen,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     const Spacer(),
                     Text(
                       shortDate(selectedDate),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: Colors.black54,
-                          ),
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: Colors.black54),
                     ),
                   ],
                 ),
@@ -185,9 +203,8 @@ class _ClubStorefrontScreenState extends ConsumerState<ClubStorefrontScreen> {
                   children: [
                     Text(
                       'Good to know',
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
+                      style: Theme.of(context).textTheme.titleSmall
+                          ?.copyWith(fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 8),
                     _InfoLine(icon: Icons.info_outline, text: venue.rules),
@@ -246,7 +263,10 @@ class _ClubStorefrontScreenState extends ConsumerState<ClubStorefrontScreen> {
                   children: [
                     Text(
                       venue.location,
-                      style: const TextStyle(color: Colors.white70, fontSize: 12),
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12,
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Row(
@@ -280,15 +300,18 @@ class _ClubStorefrontScreenState extends ConsumerState<ClubStorefrontScreen> {
     DateTime now,
   ) {
     final dateKeyValue = dateKey(selectedDate);
-    final slots = ref
-        .watch(demoStoreProvider)
-        .slots
-        .where((slot) =>
-            slot.facilityId == venue.id &&
-            slot.courtId == court.id &&
-            slot.date == dateKeyValue)
-        .toList()
-      ..sort((a, b) => a.startHour.compareTo(b.startHour));
+    final slots =
+        ref
+            .watch(appStoreProvider)
+            .slots
+            .where(
+              (slot) =>
+                  slot.facilityId == venue.id &&
+                  slot.courtId == court.id &&
+                  slot.date == dateKeyValue,
+            )
+            .toList()
+          ..sort((a, b) => a.startHour.compareTo(b.startHour));
 
     if (slots.isEmpty) {
       return const SliverToBoxAdapter(
@@ -348,11 +371,13 @@ class _ClubStorefrontScreenState extends ConsumerState<ClubStorefrontScreen> {
 
   int _maxDuration(Venue venue, Court court, Slot slot) {
     final now = DateTime.now();
-    final state = ref.read(demoStoreProvider);
+    final state = ref.read(appStoreProvider);
     var duration = 1;
-    for (var hour = slot.startHour + 1;
-        hour < venue.closeHour && duration < 3;
-        hour++) {
+    for (
+      var hour = slot.startHour + 1;
+      hour < venue.closeHour && duration < 3;
+      hour++
+    ) {
       final next = firstWhereOrNull(
         state.slots,
         (candidate) =>
@@ -368,8 +393,11 @@ class _ClubStorefrontScreenState extends ConsumerState<ClubStorefrontScreen> {
   }
 
   void _openIntent(BookingIntent intent) {
-    final state = ref.read(demoStoreProvider);
-    final venue = firstWhereOrNull(state.venues, (v) => v.id == intent.facilityId);
+    final state = ref.read(appStoreProvider);
+    final venue = firstWhereOrNull(
+      state.venues,
+      (v) => v.id == intent.facilityId,
+    );
     final court = venue?.courtById(intent.courtId);
     final slot = firstWhereOrNull(
       state.slots,
@@ -383,7 +411,11 @@ class _ClubStorefrontScreenState extends ConsumerState<ClubStorefrontScreen> {
     _openSheet(venue, court, slot, initial: intent);
   }
 
-  Future<void> _handleIntent(Venue venue, Court court, BookingIntent intent) async {
+  Future<void> _handleIntent(
+    Venue venue,
+    Court court,
+    BookingIntent intent,
+  ) async {
     final user = ref.read(currentUserProvider);
     if (user == null) {
       ref.read(pendingBookingProvider.notifier).set(intent);
@@ -393,7 +425,9 @@ class _ClubStorefrontScreenState extends ConsumerState<ClubStorefrontScreen> {
     }
 
     try {
-      final booking = ref.read(demoStoreProvider.notifier).reserveSlot(
+      final booking = await ref
+          .read(appStoreProvider.notifier)
+          .reserveSlot(
             venue: venue,
             court: court,
             date: intent.date,
@@ -403,7 +437,9 @@ class _ClubStorefrontScreenState extends ConsumerState<ClubStorefrontScreen> {
           );
 
       if (intent.paymentMethod == PaymentMethod.online) {
-        ref.read(demoStoreProvider.notifier).completeOnlinePayment(booking.id);
+        await ref
+            .read(appStoreProvider.notifier)
+            .completeOnlinePayment(booking);
       }
 
       if (!mounted) return;
@@ -412,32 +448,37 @@ class _ClubStorefrontScreenState extends ConsumerState<ClubStorefrontScreen> {
       if (viewPass == true) context.go('/passes');
     } on SlotConflictException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message)));
     }
   }
 
   Future<bool?> _showSuccessDialog(Booking booking, PaymentMethod method) {
     final (title, message) = switch (method) {
       PaymentMethod.online => (
-          'Payment successful (demo)',
-          'Your QR pass is ready in My Passes.',
-        ),
+        'Payment successful (demo)',
+        AppConfig.useFirebase
+            ? 'Your booking is verified. Signed QR passes arrive in Phase 4.'
+            : 'Your QR pass is ready in My Passes.',
+      ),
       PaymentMethod.ewallet => (
-          'Hold confirmed',
-          'Upload your transfer reference before the 15-minute hold ends.',
-        ),
+        'Hold confirmed',
+        'Upload your transfer reference before the 15-minute hold ends.',
+      ),
       PaymentMethod.cash => (
-          'Hold confirmed',
-          'Pay at the front desk when you arrive. No QR pass is needed.',
-        ),
+        'Hold confirmed',
+        'Pay at the front desk when you arrive. No QR pass is needed.',
+      ),
     };
 
     return showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        icon: const Icon(Icons.check_circle, color: AppTheme.evergreen, size: 40),
+        icon: const Icon(
+          Icons.check_circle,
+          color: AppTheme.evergreen,
+          size: 40,
+        ),
         title: Text(title),
         content: Text(
           '${booking.facilityName} · ${booking.courtName}\n'
@@ -484,7 +525,9 @@ class _DateChip extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: selected ? AppTheme.evergreen : Colors.black.withValues(alpha: 0.06),
+              color: selected
+                  ? AppTheme.evergreen
+                  : Colors.black.withValues(alpha: 0.06),
             ),
           ),
           child: Column(
@@ -570,10 +613,10 @@ class _SlotCard extends StatelessWidget {
     final accent = past
         ? Colors.black26
         : available
-            ? AppTheme.evergreen
-            : held
-                ? const Color(0xFFB26A00)
-                : const Color(0xFFB3261E);
+        ? AppTheme.evergreen
+        : held
+        ? const Color(0xFFB26A00)
+        : const Color(0xFFB3261E);
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
@@ -604,9 +647,8 @@ class _SlotCard extends StatelessWidget {
                     children: [
                       Text(
                         hourLabel(slot.startHour),
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
+                        style: Theme.of(context).textTheme.titleSmall
+                            ?.copyWith(fontWeight: FontWeight.w800),
                       ),
                       const SizedBox(height: 2),
                       if (held)
@@ -615,7 +657,8 @@ class _SlotCard extends StatelessWidget {
                           prefix: slot.holdExpiresAt == null
                               ? 'Payment review · '
                               : 'Pending payment · ',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
                                 color: accent,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -625,11 +668,10 @@ class _SlotCard extends StatelessWidget {
                           past
                               ? 'Past'
                               : available
-                                  ? 'Available'
-                                  : 'Reserved',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                color: Colors.black54,
-                              ),
+                              ? 'Available'
+                              : 'Reserved',
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: Colors.black54),
                         ),
                     ],
                   ),
@@ -639,9 +681,8 @@ class _SlotCard extends StatelessWidget {
                   children: [
                     Text(
                       peso(court.hourlyRate),
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
+                      style: Theme.of(context).textTheme.titleSmall
+                          ?.copyWith(fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 6),
                     if (available)
@@ -656,10 +697,12 @@ class _SlotCard extends StatelessWidget {
                     else
                       StatusPill(
                         label: held
-                            ? (slot.holdExpiresAt == null ? 'In review' : 'On hold')
+                            ? (slot.holdExpiresAt == null
+                                  ? 'In review'
+                                  : 'On hold')
                             : past
-                                ? 'Past'
-                                : 'Booked',
+                            ? 'Past'
+                            : 'Booked',
                         color: accent,
                       ),
                   ],
@@ -690,10 +733,8 @@ class _InfoLine extends StatelessWidget {
         Expanded(
           child: Text(
             text,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Colors.black54,
-                  height: 1.4,
-                ),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: Colors.black54, height: 1.4),
           ),
         ),
       ],

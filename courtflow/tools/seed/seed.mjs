@@ -25,11 +25,11 @@ const db = getFirestore();
 const auth = getAuth();
 
 const now = new Date();
+const dayMs = 24 * 60 * 60 * 1000;
 const today = dateKey(now);
 const tomorrow = dateKey(addDays(now, 1));
 const inTwoDays = dateKey(addDays(now, 2));
 const demoStartHour = Math.min(Math.max(manilaHour(now), 6), 20);
-const dayMs = 24 * 60 * 60 * 1000;
 
 function addDays(date, days) {
   return new Date(date.getTime() + days * dayMs);

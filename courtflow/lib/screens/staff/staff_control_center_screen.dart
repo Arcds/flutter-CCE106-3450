@@ -7,7 +7,7 @@ import '../../core/utils/formatters.dart';
 import '../../core/utils/iterables.dart';
 import '../../core/widgets/hold_countdown.dart';
 import '../../core/widgets/status_pill.dart';
-import '../../data/demo_store.dart';
+import '../../data/app_store.dart';
 import '../../models/booking_model.dart';
 import '../../models/venue_model.dart';
 import '../../providers/app_providers.dart';
@@ -16,20 +16,20 @@ enum _StaffFilter { all, unpaid, forReview, verified, checkedIn }
 
 extension on _StaffFilter {
   String get label => switch (this) {
-        _StaffFilter.all => 'All',
-        _StaffFilter.unpaid => 'Unpaid',
-        _StaffFilter.forReview => 'For Review',
-        _StaffFilter.verified => 'Verified',
-        _StaffFilter.checkedIn => 'Checked In',
-      };
+    _StaffFilter.all => 'All',
+    _StaffFilter.unpaid => 'Unpaid',
+    _StaffFilter.forReview => 'For Review',
+    _StaffFilter.verified => 'Verified',
+    _StaffFilter.checkedIn => 'Checked In',
+  };
 
   bool matches(Booking booking) => switch (this) {
-        _StaffFilter.all => true,
-        _StaffFilter.unpaid => booking.status == BookingStatus.pendingPayment,
-        _StaffFilter.forReview => booking.status == BookingStatus.paymentReview,
-        _StaffFilter.verified => booking.status == BookingStatus.verified,
-        _StaffFilter.checkedIn => booking.status == BookingStatus.checkedIn,
-      };
+    _StaffFilter.all => true,
+    _StaffFilter.unpaid => booking.status == BookingStatus.pendingPayment,
+    _StaffFilter.forReview => booking.status == BookingStatus.paymentReview,
+    _StaffFilter.verified => booking.status == BookingStatus.verified,
+    _StaffFilter.checkedIn => booking.status == BookingStatus.checkedIn,
+  };
 }
 
 class StaffControlCenterScreen extends ConsumerStatefulWidget {
@@ -40,18 +40,14 @@ class StaffControlCenterScreen extends ConsumerStatefulWidget {
       _StaffControlCenterScreenState();
 }
 
-class _StaffControlCenterScreenState extends ConsumerState<StaffControlCenterScreen> {
+class _StaffControlCenterScreenState
+    extends ConsumerState<StaffControlCenterScreen> {
   _StaffFilter _filter = _StaffFilter.all;
 
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider);
-    final state = ref.watch(demoStoreProvider);
-    final venue = firstWhereOrNull(
-          state.venues,
-          (candidate) => user != null && user.manages(candidate.id),
-        ) ??
-        state.venues.first;
+    final state = ref.watch(appStoreProvider);
 
     if (user == null || !user.isStaff) {
       return Scaffold(
@@ -77,18 +73,41 @@ class _StaffControlCenterScreenState extends ConsumerState<StaffControlCenterScr
       );
     }
 
+    final venue =
+        firstWhereOrNull(
+          state.venues,
+          (candidate) => user.manages(candidate.id),
+        ) ??
+        (state.venues.isEmpty ? null : state.venues.first);
+    if (venue == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Staff Control Center')),
+        body: Center(
+          child: state.isLoading
+              ? const CircularProgressIndicator()
+              : const Text('No venue is assigned to this account.'),
+        ),
+      );
+    }
+
     final today = dateKey(DateTime.now());
-    final venueBookings = state.bookings
-        .where((booking) => booking.facilityId == venue.id)
-        .toList()
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    final todays = venueBookings.where((booking) => booking.date == today).toList();
-    final checkedInToday =
-        todays.where((booking) => booking.status == BookingStatus.checkedIn).length;
+    final venueBookings =
+        state.bookings
+            .where((booking) => booking.facilityId == venue.id)
+            .toList()
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final todays = venueBookings
+        .where((booking) => booking.date == today)
+        .toList();
+    final checkedInToday = todays
+        .where((booking) => booking.status == BookingStatus.checkedIn)
+        .length;
     final revenue = venueBookings
-        .where((booking) =>
-            booking.status == BookingStatus.verified ||
-            booking.status == BookingStatus.checkedIn)
+        .where(
+          (booking) =>
+              booking.status == BookingStatus.verified ||
+              booking.status == BookingStatus.checkedIn,
+        )
         .fold<double>(0, (sum, booking) => sum + booking.totalFee);
     final filtered = venueBookings.where(_filter.matches).toList();
 
@@ -174,9 +193,8 @@ class _StaffControlCenterScreenState extends ConsumerState<StaffControlCenterScr
               child: Center(
                 child: Text(
                   'No bookings in this queue.',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Colors.black54,
-                      ),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: Colors.black54),
                 ),
               ),
             ),
@@ -211,10 +229,8 @@ class _SummaryTile extends StatelessWidget {
         children: [
           Text(
             label,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Colors.black54,
-                  fontWeight: FontWeight.w600,
-                ),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: Colors.black54, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 4),
           FittedBox(
@@ -222,17 +238,14 @@ class _SummaryTile extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               value,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w800),
             ),
           ),
           Text(
             caption,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Colors.black38,
-                  fontSize: 10,
-                ),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: Colors.black38, fontSize: 10),
           ),
         ],
       ),
@@ -240,13 +253,45 @@ class _SummaryTile extends StatelessWidget {
   }
 }
 
-class _StaffBookingCard extends ConsumerWidget {
+class _StaffBookingCard extends ConsumerStatefulWidget {
   const _StaffBookingCard({required this.booking});
 
   final Booking booking;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_StaffBookingCard> createState() => _StaffBookingCardState();
+}
+
+class _StaffBookingCardState extends ConsumerState<_StaffBookingCard> {
+  bool _busy = false;
+
+  Booking get booking => widget.booking;
+
+  Future<void> _run(
+    Future<void> Function() action,
+    String successMessage,
+  ) async {
+    setState(() => _busy = true);
+    try {
+      await action();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(successMessage)));
+    } on SlotConflictException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message)));
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Action failed: $error')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final accent = switch (booking.status) {
       BookingStatus.verified => AppTheme.evergreen,
       BookingStatus.paymentReview => const Color(0xFFB26A00),
@@ -266,7 +311,10 @@ class _StaffBookingCard extends ConsumerWidget {
               Expanded(
                 child: Text(
                   booking.playerName,
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                  ),
                 ),
               ),
               StatusPill(label: booking.status.label, color: accent),
@@ -275,16 +323,15 @@ class _StaffBookingCard extends ConsumerWidget {
           const SizedBox(height: 4),
           Text(
             '${booking.courtName} · ${shortDate(DateTime.parse(booking.date))} · ${booking.timeLabel}',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.black54),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: Colors.black54),
           ),
           const SizedBox(height: 2),
           Text(
             '${booking.paymentMethod.label} · ${booking.feeLabel}'
             '${booking.paymentRef == null ? '' : ' · ${booking.paymentRef}'}',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Colors.black54,
-                  fontWeight: FontWeight.w600,
-                ),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: Colors.black54, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 10),
           if (booking.status == BookingStatus.paymentReview)
@@ -292,24 +339,28 @@ class _StaffBookingCard extends ConsumerWidget {
               children: [
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: () {
-                      ref.read(demoStoreProvider.notifier).rejectPayment(booking.id);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Rejected ${booking.playerName}\'s proof.')),
-                      );
-                    },
+                    onPressed: _busy
+                        ? null
+                        : () => _run(
+                            () => ref
+                                .read(appStoreProvider.notifier)
+                                .rejectPayment(booking),
+                            'Rejected ${booking.playerName}\'s proof.',
+                          ),
                     child: const Text('Reject'),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: FilledButton(
-                    onPressed: () {
-                      ref.read(demoStoreProvider.notifier).approvePayment(booking.id);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Approved ${booking.playerName}. QR pass issued.')),
-                      );
-                    },
+                    onPressed: _busy
+                        ? null
+                        : () => _run(
+                            () => ref
+                                .read(appStoreProvider.notifier)
+                                .approvePayment(booking),
+                            'Approved ${booking.playerName}.',
+                          ),
                     child: const Text('Approve'),
                   ),
                 ),
@@ -323,18 +374,20 @@ class _StaffBookingCard extends ConsumerWidget {
                   child: HoldCountdown(
                     expiresAt: booking.holdExpiresAt,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Colors.black54,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      color: Colors.black54,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
                 FilledButton.icon(
-                  onPressed: () {
-                    ref.read(demoStoreProvider.notifier).verifyAndCheckIn(booking.id);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('${booking.playerName} checked in.')),
-                    );
-                  },
+                  onPressed: _busy
+                      ? null
+                      : () => _run(
+                          () => ref
+                              .read(appStoreProvider.notifier)
+                              .verifyAndCheckIn(booking),
+                          '${booking.playerName} checked in.',
+                        ),
                   icon: const Icon(Icons.how_to_reg, size: 18),
                   label: const Text('Verify & Check In'),
                 ),
@@ -347,9 +400,9 @@ class _StaffBookingCard extends ConsumerWidget {
                   child: HoldCountdown(
                     expiresAt: booking.holdExpiresAt,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Colors.black54,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      color: Colors.black54,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
                 const Text(
@@ -361,15 +414,19 @@ class _StaffBookingCard extends ConsumerWidget {
           else if (booking.status == BookingStatus.verified)
             Row(
               children: [
-                const Icon(Icons.qr_code_2, size: 18, color: AppTheme.evergreen),
+                const Icon(
+                  Icons.qr_code_2,
+                  size: 18,
+                  color: AppTheme.evergreen,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Ready for QR check-in',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppTheme.evergreen,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      color: AppTheme.evergreen,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
                 TextButton(
@@ -383,9 +440,14 @@ class _StaffBookingCard extends ConsumerWidget {
             Text(
               'Checked in at ${TimeOfDay.fromDateTime(booking.checkedInAt!).format(context)}',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: const Color(0xFF2F6B9A),
-                    fontWeight: FontWeight.w600,
-                  ),
+                color: const Color(0xFF2F6B9A),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          if (_busy)
+            const Padding(
+              padding: EdgeInsets.only(top: 10),
+              child: LinearProgressIndicator(minHeight: 2),
             ),
         ],
       ),

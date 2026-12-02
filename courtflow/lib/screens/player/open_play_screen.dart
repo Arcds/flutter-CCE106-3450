@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/status_pill.dart';
-import '../../data/demo_store.dart';
+import '../../data/app_store.dart';
 import '../../models/open_play_model.dart';
 import '../../providers/app_providers.dart';
 
@@ -15,8 +15,9 @@ class OpenPlayScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
+    final state = ref.watch(appStoreProvider);
     final sessions = ref.watch(
-      demoStoreProvider.select((state) => [...state.sessions]),
+      appStoreProvider.select((state) => [...state.sessions]),
     )..sort((a, b) => a.date.compareTo(b.date));
 
     return Scaffold(
@@ -31,43 +32,78 @@ class OpenPlayScreen extends ConsumerWidget {
         children: [
           Text(
             'Live capacity',
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.6,
-                ),
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.6),
           ),
           const SizedBox(height: 4),
           Text(
             'Join a session and your spot is counted instantly.',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.black54),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: Colors.black54),
           ),
           const SizedBox(height: 16),
+          if (state.isLoading && sessions.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 48),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (sessions.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 48),
+              child: Center(
+                child: Text('No open-play sessions published yet.'),
+              ),
+            ),
           for (final session in sessions) ...[
             _SessionCard(
               session: session,
               signedIn: user != null,
               joined: user != null && session.hasParticipant(user.uid),
-              onJoin: () {
+              onJoin: () async {
                 if (user == null) {
-                  context.push('/auth?next=${Uri.encodeComponent('/open-play')}');
+                  context.push(
+                    '/auth?next=${Uri.encodeComponent('/open-play')}',
+                  );
                   return;
                 }
                 try {
-                  ref.read(demoStoreProvider.notifier).joinOpenPlay(session.id);
+                  await ref
+                      .read(appStoreProvider.notifier)
+                      .joinOpenPlay(session);
+                  if (!context.mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text('Joined ${session.title}.')),
                   );
                 } on SlotConflictException catch (error) {
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(error.message)));
+                } catch (error) {
+                  if (!context.mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(error.message)),
+                    SnackBar(content: Text('Could not join: $error')),
                   );
                 }
               },
-              onLeave: () {
-                ref.read(demoStoreProvider.notifier).leaveOpenPlay(session.id);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Left ${session.title}.')),
-                );
+              onLeave: () async {
+                try {
+                  await ref
+                      .read(appStoreProvider.notifier)
+                      .leaveOpenPlay(session);
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Left ${session.title}.')),
+                  );
+                } on SlotConflictException catch (error) {
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(error.message)));
+                } catch (error) {
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Could not leave: $error')),
+                  );
+                }
               },
             ),
             const SizedBox(height: 14),
@@ -109,9 +145,8 @@ class _SessionCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   session.title,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w800),
                 ),
               ),
               StatusPill(
@@ -123,7 +158,8 @@ class _SessionCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             '${session.facilityName} · ${session.skillTier}',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.black54),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: Colors.black54),
           ),
           const SizedBox(height: 10),
           Row(
@@ -167,20 +203,18 @@ class _SessionCard extends StatelessWidget {
             children: [
               Text(
                 '${session.currentCount} / ${session.maxCapacity} players',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Colors.black54,
-                    ),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: Colors.black54),
               ),
               const Spacer(),
               if (joined)
-                OutlinedButton(
-                  onPressed: onLeave,
-                  child: const Text('Leave'),
-                )
+                OutlinedButton(onPressed: onLeave, child: const Text('Leave'))
               else
                 FilledButton(
                   onPressed: full ? null : onJoin,
-                  child: Text(full ? 'Full' : (signedIn ? 'Join' : 'Sign in to join')),
+                  child: Text(
+                    full ? 'Full' : (signedIn ? 'Join' : 'Sign in to join'),
+                  ),
                 ),
             ],
           ),
